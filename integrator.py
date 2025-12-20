@@ -1,45 +1,50 @@
 import numpy as np
 
-def integrate(F, u, x0, t, regularize = None):
+def integrate(C, u, x0, w0, t):
     """Integrate dx/dt = F
     
-    F = F(x, t, u) control law
-    u = u(x, t) external torque
-    x0 initial state at t[0]
+    C = control object
+    u = u(x, w, t) external torque
+    x0 = initial state at t[0]
+    w0 = initial angular velocity 
     t = time series
-    regularize: optional function for regularizing x
     
-    Returns x(t) for all time steps"""
+    Returns x(t) and w(t) for all time steps"""
     
     d = x0.size
     N = t.size
     y = np.zeros([N, d])
+    w = np.zeros([N, 3])
 
     y[0, :] = x0
+    w[0, :] = w0
 
     for i in range(1, N):
         yn = y[i - 1, :]
+        wn = w[i - 1, :]
         tn = t[i - 1]
 
-        # Momentum evaluated at tn, the current state.
+        # Torques evaluated at tn, the current state.
         # Assume it can be treated as a constant for the whole time step.
-        L = u(yn, tn)
+        L = u(yn, wn, tn)
 
+        # Time step length
         h = t[i] - tn
 
-        k1 = F(yn, tn, L)
-        k2 = F(yn + h * k1 / 2, tn + h / 2, L)
-        k3 = F(yn + h * k2 / 2, tn + h / 2, L)
-        k4 = F(yn + h * k3, tn + h, L)
+        kx1, kw1 = C.evaluate(yn, wn, L)
+        kx2, kw2 = C.evaluate(yn + h * kx1 / 2, wn + h * kw1 / 2, L)
+        kx3, kw3 = C.evaluate(yn + h * kx2 / 2, wn + h * kw2 / 2, L)
+        kx4, kw4 = C.evaluate(yn + h * kx3, wn + h * kw3, L)
 
-        yf = yn + 1/6 * (k1 + 2 * k2 + 2 * k3 + k4) * h
+        yf = yn + 1/6 * (kx1 + 2 * kx2 + 2 * kx3 + kx4) * h
+        wf = wn + 1/6 * (kw1 + 2 * kw2 + 2 * kw3 + kw4) * h
 
-        if regularize:
-            yf = regularize(yf)
+        C.regularize(yf)
 
         y[i, :] = yf
+        w[i, :] = wf
 
-    return y
+    return y, w
 
 
 if __name__ == "__main__":

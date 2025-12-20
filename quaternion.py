@@ -1,4 +1,5 @@
 import numpy as np
+import control
 
 def dot(q1, q2):
     return np.array([
@@ -40,27 +41,12 @@ def as_mrp(q):
     
     return mrp
 
-def control(x, t, u, J):
-    """Quaternion control law.
+class Qcontrol(control.Control):
+    def kinematic(self, q, w):
+        return 1/2 * xi(q) @ w
     
-    x = [q, w], with q = quaternion and w angular velocity
-    t = time
-    u = external torque
-    J = moment of inertia"""
-    
-    dx = np.zeros_like(x)
-    
-    q = x[0:4]
-    w = x[4:7]
-    
-    # Kinematic equation
-    dx[0:4] = 0.5 * xi(q) @ w
-    
-    # Dynamic equation
-    Jwdot = -np.cross(w, J @ w) + u
-    dx[4:7] = np.linalg.solve(J, Jwdot)
-
-    return dx
+    def regularize(self, q):
+        q[:] = q / np.linalg.norm(q)
 
 
 if __name__ == "__main__":

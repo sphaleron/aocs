@@ -1,30 +1,14 @@
 import numpy as np
+import control
 
-def control(x, t, u, J):
-    """MRP control law.
-    
-    x = [p, w], with p = MRP and w angular velocity
-    t = time
-    u = external torque
-    J = moment of inertia"""
-    
-    dx = np.zeros_like(x)
-    
-    p = x[0:3]
-    w = x[3:6]
-    
-    # Kinematic equation
-    dx[0:3] = 0.25 * ((1 - np.dot(p, p)) * w + 2 * np.cross(p, w) + 2 * np.dot(p, w) * p)
-    
-    # Dynamic equation
-    Jwdot = -np.cross(w, J @ w) + u
-    
-    # NOTE: in most cases J is constant in body frame, and it would be
-    # better to invert it in the beginning.
-    dx[3:6] = np.linalg.solve(J, Jwdot)
+class MRPcontrol(control.Control):
+    def kinematic(self, p, w):
+        return 1/4 * ((1 - np.dot(p, p)) * w + 2 * np.cross(p, w) + 2 * np.dot(p, w) * p)
 
-    return dx
-
+    def regularize(self, x):
+        s2 = np.dot(x, x)
+        if s2 > 1.001:
+            x[:] = -x / s2
 
 if __name__ == "__main__":
     pass
