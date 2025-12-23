@@ -1,14 +1,25 @@
 import numpy as np
-import control
+import eom
 
-class MRPcontrol(control.Control):
-    def kinematic(self, p, w):
-        return 1/4 * ((1 - np.dot(p, p)) * w + 2 * np.cross(p, w) + 2 * np.dot(p, w) * p)
+class EOM(eom.EOM):
+    def kinematic(self, x):
+        """Kinematic equation of motion.
+        
+        x = [w, p] rotation parametrization with MRPs"""
+        w = x[0:3]
+        p = x[3:6]
+        
+        xdot = np.zeros(6)
+        xdot[3:6] = 1/4 * ((1 - np.dot(p, p)) * w + 2 * np.cross(p, w) + 2 * np.dot(p, w) * p)
+        return xdot
 
     def regularize(self, x):
-        s2 = np.dot(x, x)
-        if s2 > 1.001:
-            x[:] = -x / s2
+        """Switch to shadow set if the norm grows beyond unity."""
+        
+        p = x[3:6]
+        p2 = np.dot(p, p)
+        if p2 > 1.001:
+            x[3:6] = -p / p2
 
 if __name__ == "__main__":
     pass

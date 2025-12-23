@@ -1,5 +1,5 @@
 import numpy as np
-import control
+import eom
 
 def dot(q1, q2):
     return np.array([
@@ -34,6 +34,7 @@ def xi(q):
         ])
 
 def as_mrp(q):
+    # TODO cleanup and comment
     if q[3] >= 0:
         mrp = q[0:3] / (1 + q[3])
     else:
@@ -41,13 +42,23 @@ def as_mrp(q):
     
     return mrp
 
-class Qcontrol(control.Control):
-    def kinematic(self, q, w):
-        return 1/2 * xi(q) @ w
+class EOM(eom.EOM):
+    def kinematic(self, x):
+        """Kinematic equation of motion.
+        
+        x = [w, q] rotation parametrization with quaternions"""
+        w = x[0:3]
+        q = x[3:]
+        
+        xdot = np.zeros(7)
+        xdot[3:] = 1/2 * xi(q) @ w
+        return xdot
     
-    def regularize(self, q):
-        q[:] = q / np.linalg.norm(q)
+    def regularize(self, x):
+        """Normalize quaternion to unity."""
+        q = x[3:]
+        x[3:] = q / np.linalg.norm(q)
 
 
 if __name__ == "__main__":
-    print(omega([1, 2, 3]))
+    pass
